@@ -1,0 +1,10 @@
+D:\AI-Automated-Projects\LoopSpring\loopspring-frontend\src-tauri\target\debug\deps\tauri_runtime-8ede47a2f7651363.d: C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\lib.rs C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\dpi.rs C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\monitor.rs C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\webview.rs C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\webview_permissions.rs C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\window.rs
+
+D:\AI-Automated-Projects\LoopSpring\loopspring-frontend\src-tauri\target\debug\deps\libtauri_runtime-8ede47a2f7651363.rmeta: C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\lib.rs C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\dpi.rs C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\monitor.rs C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\webview.rs C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\webview_permissions.rs C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\window.rs
+
+C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\lib.rs:
+C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\dpi.rs:
+C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\monitor.rs:
+C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\webview.rs:
+C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\webview_permissions.rs:
+C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-runtime-2.13.0\src\window.rs:

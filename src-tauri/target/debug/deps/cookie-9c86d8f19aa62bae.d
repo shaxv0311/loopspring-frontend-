@@ -1,0 +1,12 @@
+D:\AI-Automated-Projects\LoopSpring\loopspring-frontend\src-tauri\target\debug\deps\cookie-9c86d8f19aa62bae.d: C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\lib.rs C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\builder.rs C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\parse.rs C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\jar.rs C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\delta.rs C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\same_site.rs C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\expiration.rs C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\prefix.rs
+
+D:\AI-Automated-Projects\LoopSpring\loopspring-frontend\src-tauri\target\debug\deps\libcookie-9c86d8f19aa62bae.rmeta: C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\lib.rs C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\builder.rs C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\parse.rs C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\jar.rs C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\delta.rs C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\same_site.rs C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\expiration.rs C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\prefix.rs
+
+C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\lib.rs:
+C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\builder.rs:
+C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\parse.rs:
+C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\jar.rs:
+C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\delta.rs:
+C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\same_site.rs:
+C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\expiration.rs:
+C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cookie-0.18.3\src\prefix.rs:

@@ -1,0 +1,5 @@
+D:\AI-Automated-Projects\LoopSpring\loopspring-frontend\src-tauri\target\debug\deps\typeid-3792775dcdb9477a.d: C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\typeid-1.0.3\src\lib.rs
+
+D:\AI-Automated-Projects\LoopSpring\loopspring-frontend\src-tauri\target\debug\deps\libtypeid-3792775dcdb9477a.rmeta: C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\typeid-1.0.3\src\lib.rs
+
+C:\Users\03sha\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\typeid-1.0.3\src\lib.rs:
