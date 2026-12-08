@@ -9,6 +9,7 @@ export const SHOP_STATUSES = [
   'Lost',
   'Closed',
   'Already Exists',
+  'Cancelled',
 ] as const;
 
 export type ShopStatus = (typeof SHOP_STATUSES)[number];
@@ -30,12 +31,12 @@ export const SHOP_EDIT_STATUSES = [
   'In Future',
   'Not Interested',
   'On Development',
-  'Completed',
   'Lost',
   'Already Exists',
+  'Cancelled',
 ] as const;
 
-export const SALES_HISTORY_OUTCOME_STATUSES = ['Completed', 'Lost'] as const;
+export const SALES_HISTORY_OUTCOME_STATUSES = ['Completed', 'Lost', 'Cancelled'] as const;
 
 export type SalesPersonType = 'SALES_MANAGER' | 'SALES_EXECUTIVE' | 'OTHER';
 
@@ -43,6 +44,8 @@ export interface ShopItem {
   id: string;
   shopName: string;
   projectName: string;
+  // PostgreSQL numeric values may be serialized as decimal strings by Drizzle.
+  extraProjectAmount?: number | string;
   spokenTo: string;
   contactNumber: string;
   address: string;
@@ -55,6 +58,7 @@ export interface ShopItem {
   salesPersonEmployeeId: string | null;
   salesPersonName: string | null;
   salesPersonLabel?: string;
+  projectStatus?: string;
   projectTotalAmount?: number;
   projectPaidAmount?: number;
   projectUnpaidAmount?: number;
@@ -122,18 +126,50 @@ export interface QuotationLineItem {
   total: number;
 }
 
+export interface QuotationDescriptionPoint {
+  description: string;
+  amount?: number | null;
+}
+
+export interface CompanyDetails {
+  id?: number;
+  versionId?: string | null;
+  companyName: string;
+  companyEmail: string;
+  companyAddress: string;
+  companyPhone: string;
+  bankName: string;
+  accountHolderName: string;
+  accountNumber: string;
+  ifscCode: string;
+  upiQrDataUrl: string | null;
+  upiId?: string | null;
+  updatedAt?: string | null;
+}
+
 export interface QuotationItem {
   id: string;
   quotationNumber: string;
   shopId: string | null;
+  shopName?: string | null;
   clientName: string;
   clientContact: string;
+  clientEmail?: string | null;
+  clientAddress?: string | null;
+  salespersonName?: string | null;
+  salespersonPhone?: string | null;
+  projectName?: string | null;
+  projectAmount?: string | number;
+  projectTimeline?: string | null;
+  companyDetailsVersionId?: string | null;
   projectDescription: string;
+  descriptionPoints?: QuotationDescriptionPoint[] | null;
   quotedAmount: string;
   items?: QuotationLineItem[] | null;
   workingDays: number;
   validityDays: number;
   issuedDate: string;
+  validUntil: string;
   createdAt: string;
   updatedAt: string;
 }

@@ -1,3 +1,4 @@
+import { SerialNumberTable } from '../../../components/ui/SerialNumberTable';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -31,6 +32,8 @@ interface ProjectDetailsResponse {
     description: string;
     status: string;
     projectAmount: number;
+    baseProjectAmount?: number;
+    extraProjectAmount?: number;
     paidAmount: number;
     unpaidAmount: number;
     paymentStatus: ProjectPaymentStatus;
@@ -115,6 +118,8 @@ export function ProjectDetailsPage() {
   const [updatingTaskId, setUpdatingTaskId] = useState<string | null>(null);
   const [bookingTaskId, setBookingTaskId] = useState<string | null>(null);
   const [addPaymentOpen, setAddPaymentOpen] = useState(false);
+  const [editingTransaction, setEditingTransaction] = useState<ProjectTransactionItem | null>(null);
+  const [transactionForm, setTransactionForm] = useState({ transactionDate: '', amount: '', paymentMode: 'Bank Transfer', referenceNumber: '', description: '' });
   const [paymentForm, setPaymentForm] = useState({
     transactionType: 'Payment' as 'Payment' | 'Deduction',
     transactionDate: todayIso(),
@@ -176,6 +181,18 @@ export function ProjectDetailsPage() {
       void qc.invalidateQueries({ queryKey: ['sales', 'shops'] });
       void qc.invalidateQueries({ queryKey: ['dashboard'] });
     },
+  });
+
+  const updateTransactionMutation = useMutation({
+    mutationFn: () => apiRequest(`/projects/${id}/transactions/${editingTransaction?.id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ ...transactionForm, amount: Number(transactionForm.amount) }),
+    }),
+    onSuccess: () => { setEditingTransaction(null); void qc.invalidateQueries({ queryKey }); void qc.invalidateQueries({ queryKey: ['projects'] }); void qc.invalidateQueries({ queryKey: ['sales', 'shops'] }); },
+  });
+  const deleteTransactionMutation = useMutation({
+    mutationFn: (transactionId: string) => apiRequest(`/projects/${id}/transactions/${transactionId}`, { method: 'DELETE' }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey }); void qc.invalidateQueries({ queryKey: ['projects'] }); void qc.invalidateQueries({ queryKey: ['sales', 'shops'] }); },
   });
 
   const eligibleDevelopersQuery = useQuery({
@@ -289,10 +306,12 @@ export function ProjectDetailsPage() {
   });
 
   const projectActionMutation = useMutation({
-    mutationFn: (action: 'complete' | 'cancel') =>
-      apiRequest(`/projects/${id}/${action}`, { method: 'POST' }),
+    mutationFn: (_action: 'complete') =>
+      apiRequest(`/projects/${id}/${_action}`, { method: 'POST' }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['projects'] });
+      void qc.invalidateQueries({ queryKey: ['sales', 'shops'] });
+      void qc.invalidateQueries({ queryKey: ['sales', 'history'] });
       void qc.invalidateQueries({ queryKey: ['dashboard'] });
       navigate('/projects/history');
     },
@@ -482,13 +501,6 @@ export function ProjectDetailsPage() {
               {isAdmin && isActiveProject && (
                 <div className="flex flex-wrap items-center gap-sm">
                   <Button
-                    variant="secondary"
-                    className="border-danger/40 text-danger-text"
-                    onClick={() => projectActionMutation.mutate('cancel')}
-                  >
-                    Cancel Project
-                  </Button>
-                  <Button
                     className="bg-success-text hover:opacity-90"
                     onClick={() => projectActionMutation.mutate('complete')}
                   >
@@ -521,7 +533,15 @@ export function ProjectDetailsPage() {
             </div>
 
             {isAdmin && (
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-md pt-md border-t border-light-border">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-md pt-md border-t border-light-border">
+                <div className="p-md rounded bg-light-surface dark:bg-dark-surface border border-light-border">
+                  <span className="text-label-sm text-light-on-surface-secondary block">Original Estimated Amount</span>
+                  <span className="font-headline text-body-lg font-semibold tabular-nums">{formatCurrencyINR(data.project.baseProjectAmount ?? data.project.projectAmount ?? 0)}</span>
+                </div>
+                <div className="p-md rounded bg-light-surface dark:bg-dark-surface border border-light-border">
+                  <span className="text-label-sm text-light-on-surface-secondary block">Extra Project Amount</span>
+                  <span className="font-headline text-body-lg font-semibold tabular-nums">{formatCurrencyINR(data.project.extraProjectAmount ?? 0)}</span>
+                </div>
                 <div className="p-md rounded bg-light-surface dark:bg-dark-surface border border-light-border">
                   <span className="text-label-sm text-light-on-surface-secondary block">
                     Total Project Amount
@@ -665,7 +685,7 @@ export function ProjectDetailsPage() {
               {/* Clean Responsive Task Table for Selected Section */}
               <Card className="overflow-hidden">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse ls-table">
+                  <SerialNumberTable className="w-full text-left border-collapse ls-table">
                     <thead className="bg-light-elevated dark:bg-dark-elevated border-b border-light-border dark:border-dark-border">
                       <tr>
                         <th className="px-lg py-md text-label-md">Task Name</th>
@@ -787,7 +807,7 @@ export function ProjectDetailsPage() {
                         </tr>
                       )}
                     </tbody>
-                  </table>
+                  </SerialNumberTable>
                 </div>
                 <PaginationBar
                   page={taskPage}
@@ -821,7 +841,7 @@ export function ProjectDetailsPage() {
                 )}
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse ls-table">
+                <SerialNumberTable className="w-full text-left border-collapse ls-table">
                   <thead className="bg-light-elevated dark:bg-dark-elevated border-b border-light-border">
                     <tr>
                       <th className="px-lg py-md text-label-md">Employee ID</th>
@@ -872,7 +892,7 @@ export function ProjectDetailsPage() {
                       </tr>
                     )}
                   </tbody>
-                </table>
+                </SerialNumberTable>
               </div>
               <PaginationBar
                 page={teamPage}
@@ -886,7 +906,7 @@ export function ProjectDetailsPage() {
           {tab === 'history' && (
             <Card className="overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse ls-table">
+                <SerialNumberTable className="w-full text-left border-collapse ls-table">
                   <thead className="bg-light-elevated dark:bg-dark-elevated border-b border-light-border">
                     <tr>
                       <th className="px-lg py-md text-label-md">Event</th>
@@ -917,7 +937,7 @@ export function ProjectDetailsPage() {
                       </tr>
                     )}
                   </tbody>
-                </table>
+                </SerialNumberTable>
               </div>
               <PaginationBar
                 page={historyPage}
@@ -933,8 +953,8 @@ export function ProjectDetailsPage() {
               <div className="p-lg border-b border-light-border dark:border-dark-border flex flex-wrap items-center justify-between gap-md">
                 <div>
                   <h2 className="font-headline text-headline-sm">Project Payment Transactions</h2>
-                  <p className="text-body-sm text-light-on-surface-secondary">
-                    Ledger of client payments, deductions, initial project amounts, and restore extra charges.
+                    <p className="text-body-sm text-light-on-surface-secondary">
+                    Client payments and historical payment adjustments. Project estimates are shown in the financial summary.
                   </p>
                 </div>
                 {data.project.status !== 'Cancelled' && (
@@ -944,7 +964,7 @@ export function ProjectDetailsPage() {
                 )}
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse ls-table">
+                <SerialNumberTable className="w-full text-left border-collapse ls-table">
                   <thead className="bg-light-elevated dark:bg-dark-elevated border-b border-light-border">
                     <tr>
                       <th className="px-lg py-md text-label-md">Transaction Date</th>
@@ -954,6 +974,7 @@ export function ProjectDetailsPage() {
                       <th className="px-lg py-md text-label-md">Payment Mode</th>
                       <th className="px-lg py-md text-label-md">Reference Number</th>
                       <th className="px-lg py-md text-label-md">Added By</th>
+                      <th className="px-lg py-md text-label-md text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-light-border">
@@ -978,12 +999,16 @@ export function ProjectDetailsPage() {
                           {tx.referenceNumber || '—'}
                         </td>
                         <td className="px-lg py-md text-body-sm">{tx.addedByName || 'Admin'}</td>
+                        <td className="px-lg py-md text-right whitespace-nowrap">
+                          <button type="button" className="text-project-accent hover:underline mr-sm" onClick={() => { setEditingTransaction(tx); setTransactionForm({ transactionDate: tx.transactionDate, amount: String(tx.amount), paymentMode: tx.paymentMode, referenceNumber: tx.referenceNumber, description: tx.description }); }}>Edit</button>
+                          <button type="button" className="text-danger-text hover:underline" onClick={() => { if (window.confirm('Delete this transaction? The project paid amount will be recalculated.')) deleteTransactionMutation.mutate(tx.id); }}>Delete</button>
+                        </td>
                       </tr>
                     ))}
                     {(data.transactions ?? []).length === 0 && (
                       <tr>
                         <td
-                          colSpan={7}
+                          colSpan={8}
                           className="px-lg py-xl text-center text-body-sm text-light-on-surface-secondary"
                         >
                           No transactions recorded yet. Click Add Payment to record a payment.
@@ -991,7 +1016,7 @@ export function ProjectDetailsPage() {
                       </tr>
                     )}
                   </tbody>
-                </table>
+                </SerialNumberTable>
               </div>
               <PaginationBar
                 page={txPage}
@@ -1002,6 +1027,24 @@ export function ProjectDetailsPage() {
             </Card>
           )}
 
+          <Modal open={Boolean(editingTransaction)} onClose={() => setEditingTransaction(null)} title="Edit Project Transaction" maxWidth="max-w-md">
+            <form className="flex flex-col gap-md" onSubmit={(event) => { event.preventDefault(); updateTransactionMutation.mutate(); }}>
+              <InputField label="Payment Date" type="date" value={transactionForm.transactionDate} onChange={(event) => setTransactionForm({ ...transactionForm, transactionDate: event.target.value })} required />
+              <InputField label="Amount (INR)" type="number" min="0.01" step="0.01" value={transactionForm.amount} onChange={(event) => setTransactionForm({ ...transactionForm, amount: event.target.value })} required />
+              {['Cheque', 'Card', 'Adjustment'].includes(transactionForm.paymentMode) ? (
+                <div className="flex flex-col gap-xs"><span className="font-label text-label-md">Historical Payment Mode</span><span className="text-body-md">{transactionForm.paymentMode}</span></div>
+              ) : (
+                <SelectField label="Payment Mode" value={transactionForm.paymentMode} onChange={(event) => setTransactionForm({ ...transactionForm, paymentMode: event.target.value })}>
+                  {['Bank Transfer', 'UPI', 'Cash'].map((mode) => <option key={mode}>{mode}</option>)}
+                </SelectField>
+              )}
+              <InputField label="Reference Number" value={transactionForm.referenceNumber} onChange={(event) => setTransactionForm({ ...transactionForm, referenceNumber: event.target.value })} />
+              <TextareaField label="Description" value={transactionForm.description} onChange={(event) => setTransactionForm({ ...transactionForm, description: event.target.value })} rows={2} />
+              {updateTransactionMutation.error && <ErrorBanner message={updateTransactionMutation.error.message} />}
+              <div className="flex justify-end gap-sm"><Button variant="secondary" onClick={() => setEditingTransaction(null)}>Cancel</Button><Button type="submit" variant="project" loading={updateTransactionMutation.isPending}>Save Changes</Button></div>
+            </form>
+          </Modal>
+
           {/* Add Project Payment / Deduction Modal (Admin only) */}
           <Modal
             open={addPaymentOpen}
@@ -1010,36 +1053,6 @@ export function ProjectDetailsPage() {
             maxWidth="max-w-md"
           >
             <form className="flex flex-col gap-md" onSubmit={handleCreateTransaction} noValidate>
-              <div className="grid grid-cols-2 gap-sm">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPaymentForm({ ...paymentForm, transactionType: 'Payment' });
-                    setPaymentFieldError(null);
-                  }}
-                  className={`py-sm px-md rounded-md font-label text-label-md border transition-colors ${
-                    paymentForm.transactionType === 'Payment'
-                      ? 'bg-[#2563EB] text-white border-[#2563EB]'
-                      : 'border-light-border dark:border-dark-border hover:bg-light-elevated'
-                  }`}
-                >
-                  Payment
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPaymentForm({ ...paymentForm, transactionType: 'Deduction' });
-                    setPaymentFieldError(null);
-                  }}
-                  className={`py-sm px-md rounded-md font-label text-label-md border transition-colors ${
-                    paymentForm.transactionType === 'Deduction'
-                      ? 'bg-[#2563EB] text-white border-[#2563EB]'
-                      : 'border-light-border dark:border-dark-border hover:bg-light-elevated'
-                  }`}
-                >
-                  Deduction
-                </button>
-              </div>
               <div className="grid grid-cols-2 gap-md">
                 <InputField
                   label="Transaction Date"
@@ -1063,11 +1076,7 @@ export function ProjectDetailsPage() {
                     setPaymentForm({ ...paymentForm, amount: e.target.value });
                     if (paymentFieldError) setPaymentFieldError(null);
                   }}
-                  hint={
-                    paymentForm.transactionType === 'Payment'
-                      ? `Unpaid balance: ${formatCurrencyINR(data.project.unpaidAmount ?? 0)}`
-                      : `Paid amount: ${formatCurrencyINR(data.project.paidAmount ?? 0)}`
-                  }
+                  hint={`Unpaid balance: ${formatCurrencyINR(data.project.unpaidAmount ?? 0)}`}
                   required
                 />
               </div>
@@ -1077,7 +1086,7 @@ export function ProjectDetailsPage() {
                   value={paymentForm.paymentMode}
                   onChange={(e) => setPaymentForm({ ...paymentForm, paymentMode: e.target.value })}
                 >
-                  {['Bank Transfer', 'UPI', 'Cash', 'Cheque', 'Card', 'Adjustment'].map((m) => (
+                  {['Bank Transfer', 'UPI', 'Cash'].map((m) => (
                     <option key={m} value={m}>
                       {m}
                     </option>
@@ -1090,7 +1099,7 @@ export function ProjectDetailsPage() {
                   onChange={(e) =>
                     setPaymentForm({ ...paymentForm, referenceNumber: e.target.value })
                   }
-                  placeholder="UTR / Cheque / Receipt #"
+                  placeholder="UTR / Receipt Reference #"
                 />
               </div>
               <TextareaField
@@ -1146,7 +1155,7 @@ export function ProjectDetailsPage() {
                   variant="project"
                   loading={createTransactionMutation.isPending}
                 >
-                  Save Transaction
+                  Save Payment
                 </Button>
               </div>
             </form>

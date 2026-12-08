@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { getNavigationForRole, getRoleHomeRoute } from '../config/navigation';
 import { formatCurrencyINR, formatDate } from '../lib/formatters';
-import { SHOP_STATUSES } from '../types/sales';
+import { SHOP_EDIT_STATUSES, SHOP_STATUSES } from '../types/sales';
 import { LoginPage } from '../features/auth/pages/LoginPage';
 
 describe('LoopSpring Frontend Core Tests', () => {
@@ -29,10 +29,13 @@ describe('LoopSpring Frontend Core Tests', () => {
     expect(execNav).not.toContain('/office/salaries');
   });
 
-  it('preserves exact 10 canonical shop statuses and Stitch formatting rules', () => {
-    expect(SHOP_STATUSES).toHaveLength(10);
+  it('includes Cancelled while keeping Completed out of editable shop statuses', () => {
+    expect(SHOP_STATUSES).toHaveLength(11);
     expect(SHOP_STATUSES).toContain('Not Discussed');
     expect(SHOP_STATUSES).toContain('Already Exists');
+    expect(SHOP_STATUSES).toContain('Cancelled');
+    expect(SHOP_EDIT_STATUSES).toContain('Cancelled');
+    expect(SHOP_EDIT_STATUSES).not.toContain('Completed');
     expect(formatCurrencyINR(68000)).toBe('₹68,000');
     expect(formatDate('2026-12-02')).toBe('02 Dec 2026');
   });

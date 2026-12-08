@@ -1,3 +1,4 @@
+import { SerialNumberTable } from '../../../components/ui/SerialNumberTable';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
@@ -26,9 +27,19 @@ export function EmployeeListPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const isAdmin = useAuthStore((s) => s.user?.role === 'ADMIN');
-  const [search, setSearch] = useState('');
-  const [roleFilter, setRoleFilter] = useState('ALL');
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState(() => {
+    try { return String(JSON.parse(sessionStorage.getItem('loopspring:employee-list') ?? '{}').search ?? ''); } catch { return ''; }
+  });
+  const [roleFilter, setRoleFilter] = useState(() => {
+    try { return String(JSON.parse(sessionStorage.getItem('loopspring:employee-list') ?? '{}').roleFilter ?? 'ALL'); } catch { return 'ALL'; }
+  });
+  const [page, setPage] = useState(() => {
+    try { return Math.max(1, Number(JSON.parse(sessionStorage.getItem('loopspring:employee-list') ?? '{}').page ?? 1)); } catch { return 1; }
+  });
+
+  useEffect(() => {
+    sessionStorage.setItem('loopspring:employee-list', JSON.stringify({ search, roleFilter, page }));
+  }, [search, roleFilter, page]);
 
   useEffect(() => {
     setPage(1);
@@ -364,8 +375,8 @@ export function EmployeeListPage() {
 
       {!isLoading && !error && (
         <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+          <div className="overflow-x-auto overflow-y-hidden">
+            <SerialNumberTable className="w-full text-left border-collapse">
               <thead className="bg-light-elevated dark:bg-dark-elevated border-b border-light-border dark:border-dark-border">
                 <tr>
                   <th className="px-lg py-md text-label-md">Employee ID</th>
@@ -496,7 +507,7 @@ export function EmployeeListPage() {
                   </tr>
                 )}
               </tbody>
-            </table>
+            </SerialNumberTable>
           </div>
           <PaginationBar
             page={data?.page ?? page}

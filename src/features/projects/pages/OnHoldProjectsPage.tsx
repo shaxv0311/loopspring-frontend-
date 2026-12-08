@@ -1,12 +1,13 @@
+import { SerialNumberTable } from '../../../components/ui/SerialNumberTable';
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '../../../lib/api-client';
-import { formatCurrencyINR, formatDate, todayIso } from '../../../lib/formatters';
+import { formatDate, todayIso } from '../../../lib/formatters';
 import { AppShell } from '../../../components/layout/AppShell';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
-import { InputField, TextareaField } from '../../../components/ui/Input';
+import { InputField } from '../../../components/ui/Input';
 import { Modal } from '../../../components/ui/Modal';
 import { DEFAULT_PAGE_SIZE, PaginationBar } from '../../../components/ui/PaginationBar';
 import { ErrorBanner, LoadingSkeleton } from '../../../components/feedback/StatusStates';
@@ -25,13 +26,9 @@ interface DevOption {
 
 export function OnHoldProjectsPage() {
   const qc = useQueryClient();
-  const [createOpen, setCreateOpen] = useState(false);
-  const [newProj, setNewProj] = useState({ name: '', clientName: '', description: '' });
   const [moveTarget, setMoveTarget] = useState<ProjectSummary | null>(null);
   const [moveDates, setMoveDates] = useState({ startDate: todayIso(), estimatedEndDate: '' });
-  const [projectAmountInput, setProjectAmountInput] = useState('');
   const [selectedDevIds, setSelectedDevIds] = useState<string[]>([]);
-  const [createErrors, setCreateErrors] = useState<FieldErrors>({});
   const [moveErrors, setMoveErrors] = useState<FieldErrors>({});
   const [page, setPage] = useState(1);
 
@@ -52,20 +49,6 @@ export function OnHoldProjectsPage() {
     queryFn: () => apiRequest<{ items: DevOption[] }>('/office/employees/developers'),
   });
 
-  const createMutation = useMutation({
-    mutationFn: () =>
-      apiRequest('/projects', {
-        method: 'POST',
-        body: JSON.stringify(newProj),
-      }),
-    onSuccess: () => {
-      setCreateOpen(false);
-      setNewProj({ name: '', clientName: '', description: '' });
-      void qc.invalidateQueries({ queryKey: ['projects'] });
-      void qc.invalidateQueries({ queryKey: ['dashboard', 'admin'] });
-    },
-  });
-
   const moveMutation = useMutation({
     mutationFn: () => {
       if (!moveTarget) throw new Error('No project selected');
@@ -75,13 +58,11 @@ export function OnHoldProjectsPage() {
           startDate: moveDates.startDate,
           estimatedEndDate: moveDates.estimatedEndDate,
           developerIds: selectedDevIds,
-          projectAmount: Number(projectAmountInput),
         }),
       });
     },
     onSuccess: () => {
       setMoveTarget(null);
-      setProjectAmountInput('');
       setSelectedDevIds([]);
       void qc.invalidateQueries({ queryKey: ['projects'] });
       void qc.invalidateQueries({ queryKey: ['sales', 'shops'] });
@@ -91,36 +72,9 @@ export function OnHoldProjectsPage() {
 
   const items = data?.items ?? [];
 
-  const handleCreate = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const errs: FieldErrors = {};
-    if (newProj.name.trim().length < 2) errs.name = 'Project Name must be at least 2 characters';
-    if (newProj.clientName.trim().length < 2) {
-      errs.clientName = 'Client Name must be at least 2 characters';
-    }
-    if (Object.keys(errs).length > 0) {
-      setCreateErrors(errs);
-      focusFirstInvalidField(errs, e.currentTarget);
-      return;
-    }
-    setCreateErrors({});
-    createMutation.mutate(undefined, {
-      onError: (err) => {
-        const parsed = extractApiFieldErrors(err);
-        if (Object.keys(parsed.fieldErrors).length > 0) setCreateErrors(parsed.fieldErrors);
-      },
-    });
-  };
-
   const handleMove = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const errs: FieldErrors = {};
-    const parsedAmount = Number(projectAmountInput);
-    if (projectAmountInput.trim() === '' || Number.isNaN(parsedAmount) || parsedAmount < 0) {
-      errs.projectAmount = 'Project Amount must be a valid non-negative number';
-    } else if (moveTarget && parsedAmount < (moveTarget.paidAmount ?? 0)) {
-      errs.projectAmount = `Project Amount cannot be less than paid amount (${formatCurrencyINR(moveTarget.paidAmount ?? 0)})`;
-    }
     if (!moveDates.startDate) errs.startDate = 'Start Date is required';
     if (!moveDates.estimatedEndDate) errs.estimatedEndDate = 'Estimated End Date is required';
     if (
@@ -165,9 +119,6 @@ export function OnHoldProjectsPage() {
             </p>
           </div>
         </div>
-        <Button variant="project" icon="add_circle" onClick={() => setCreateOpen(true)}>
-          Create Project
-        </Button>
       </div>
 
       {isLoading && <LoadingSkeleton rows={4} />}
@@ -176,7 +127,7 @@ export function OnHoldProjectsPage() {
       {!isLoading && !error && (
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <SerialNumberTable className="w-full text-left border-collapse">
               <thead className="bg-light-elevated dark:bg-dark-elevated border-b border-light-border">
                 <tr>
                   <th className="px-lg py-md text-label-md">Project Name</th>
@@ -211,9 +162,6 @@ export function OnHoldProjectsPage() {
                           setMoveTarget(p);
                           setMoveErrors({});
                           setMoveDates({ startDate: todayIso(), estimatedEndDate: todayIso() });
-                          setProjectAmountInput(
-                            (p.projectAmount ?? 0) > 0 ? String(p.projectAmount) : ''
-                          );
                           setSelectedDevIds([]);
                         }}
                       >
@@ -233,7 +181,7 @@ export function OnHoldProjectsPage() {
                   </tr>
                 )}
               </tbody>
-            </table>
+            </SerialNumberTable>
           </div>
           <PaginationBar
             page={data?.page ?? page}
@@ -247,49 +195,6 @@ export function OnHoldProjectsPage() {
       )}
 
       <Modal
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
-        title="Create New Project (Starts On Hold)"
-        maxWidth="max-w-md"
-      >
-        <form className="flex flex-col gap-md" onSubmit={handleCreate} noValidate>
-          <InputField
-            label="Project Name"
-            name="name"
-            value={newProj.name}
-            error={createErrors.name}
-            onChange={(e) => setNewProj({ ...newProj, name: e.target.value })}
-            required
-          />
-          <InputField
-            label="Client Name"
-            name="clientName"
-            value={newProj.clientName}
-            error={createErrors.clientName}
-            onChange={(e) => setNewProj({ ...newProj, clientName: e.target.value })}
-            required
-          />
-          <TextareaField
-            label="Description"
-            name="description"
-            rows={3}
-            value={newProj.description}
-            error={createErrors.description}
-            onChange={(e) => setNewProj({ ...newProj, description: e.target.value })}
-          />
-          {createMutation.error && <ErrorBanner message={createMutation.error.message} />}
-          <div className="flex justify-end gap-sm pt-sm border-t border-light-border">
-            <Button variant="secondary" onClick={() => setCreateOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" variant="project" loading={createMutation.isPending}>
-              Save to On Hold
-            </Button>
-          </div>
-        </form>
-      </Modal>
-
-      <Modal
         open={Boolean(moveTarget)}
         onClose={() => setMoveTarget(null)}
         title="Move to Development"
@@ -301,23 +206,6 @@ export function OnHoldProjectsPage() {
               Project: <strong>{moveTarget.name}</strong> ({moveTarget.clientName}). Four fixed
               sections (Frontend, Backend, Designing, Testing) will be initialized.
             </div>
-            <InputField
-              label="Project Amount (INR)"
-              name="projectAmount"
-              type="number"
-              min="0"
-              step="0.01"
-              value={projectAmountInput}
-              error={moveErrors.projectAmount}
-              onChange={(e) => {
-                setProjectAmountInput(e.target.value);
-                if (moveErrors.projectAmount) {
-                  setMoveErrors({ ...moveErrors, projectAmount: '' });
-                }
-              }}
-              placeholder="e.g. 50000"
-              required
-            />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-md">
               <InputField
                 label="Start Date"

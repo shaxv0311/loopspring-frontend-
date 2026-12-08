@@ -7,18 +7,43 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
-import { getNavigationForRole, getRoleSubtitle } from '../../config/navigation';
+import { getNavigationForRole, getRoleHomeRoute, getRoleSubtitle } from '../../config/navigation';
 import { apiRequest } from '../../lib/api-client';
 import { getInitials } from '../../lib/formatters';
 import { useAuthStore } from '../../stores/auth.store';
 import { useUiStore } from '../../stores/ui.store';
+import type { Role } from '../../types/auth';
 import { LoopSpringLogo } from '../ui/LoopSpringLogo';
 import { ConnectivityPill } from './ConnectivityPill';
 
 interface PersistentShellContextValue {
   insidePersistentLayout: boolean;
   setBreadcrumbs: (breadcrumbs: string[]) => void;
+}
+
+interface ShellHistoryEntry {
+  key: string;
+  index: number | null;
+}
+
+function normalizePathname(pathname: string): string {
+  return pathname.replace(/\/+$/, '') || '/';
+}
+
+function getParentRoute(pathname: string, role: Role): string {
+  const normalizedPath = normalizePathname(pathname);
+  const mainRoutes = getNavigationForRole(role).flatMap((section) =>
+    section.items.map((item) => normalizePathname(item.to))
+  );
+  const parentRoute = mainRoutes
+    .filter((route) => normalizedPath.startsWith(`${route}/`))
+    .sort((left, right) => right.length - left.length)[0];
+
+  if (parentRoute) return parentRoute;
+  if (normalizedPath.startsWith('/projects/')) return '/projects/active';
+  return getRoleHomeRoute(role);
 }
 
 const PersistentShellContext = createContext<PersistentShellContextValue>({
@@ -41,12 +66,84 @@ function ShellFrame({
   const sidebarRef = useRef<HTMLElement>(null);
   const mainScrollRef = useRef<HTMLElement>(null);
   const scrollPositionsRef = useRef<Map<string, number>>(new Map());
+  const shellHistoryRef = useRef<Map<number, ShellHistoryEntry>>(new Map());
+  const currentShellIndexRef = useRef(0);
   const prevPathnameRef = useRef<string | null>(null);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const location = useLocation();
   const navigationType = useNavigationType();
+  const [isRefreshingPage, setIsRefreshingPage] = useState(false);
+  const [refreshFeedback, setRefreshFeedback] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
+  const refreshInProgressRef = useRef(false);
 
+  const handleRefreshPage = async () => {
+    if (refreshInProgressRef.current) return;
+
+    const activeQueries = queryClient
+      .getQueryCache()
+      .findAll({ type: 'active' })
+      .filter((query) => !query.isDisabled());
+
+    refreshInProgressRef.current = true;
+    setIsRefreshingPage(true);
+    setRefreshFeedback(null);
+    try {
+      if (activeQueries.length === 0) {
+        setRefreshFeedback({ type: 'success', message: 'There is no page data to refresh.' });
+      } else {
+        await queryClient.refetchQueries(
+          { type: 'active' },
+          { cancelRefetch: false }
+        );
+        if (activeQueries.some((query) => query.state.status === 'error')) {
+          setRefreshFeedback({ type: 'error', message: 'Refresh failed. Please try again.' });
+        } else {
+          setRefreshFeedback({ type: 'success', message: 'Page data refreshed.' });
+        }
+      }
+    } catch {
+      setRefreshFeedback({ type: 'error', message: 'Refresh failed. Please try again.' });
+    } finally {
+      refreshInProgressRef.current = false;
+      setIsRefreshingPage(false);
+    }
+  };
+
+  useEffect(() => {
+    setRefreshFeedback(null);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!refreshFeedback) return;
+    const timer = window.setTimeout(() => setRefreshFeedback(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [refreshFeedback]);
   useLayoutEffect(() => {
+    const shellHistory = shellHistoryRef.current;
+    if (shellHistory.size === 0) {
+      currentShellIndexRef.current = 0;
+      shellHistory.set(0, { key: location.key, index: 0 });
+    } else if (navigationType === 'POP') {
+      const matchingEntry = [...shellHistory.entries()].find(([, entry]) => entry.key === location.key);
+      if (matchingEntry) currentShellIndexRef.current = matchingEntry[0];
+    } else if (navigationType === 'REPLACE') {
+      shellHistory.set(currentShellIndexRef.current, {
+        key: location.key,
+        index: currentShellIndexRef.current,
+      });
+    } else {
+      const nextIndex = currentShellIndexRef.current + 1;
+      for (const index of shellHistory.keys()) {
+        if (index >= nextIndex) shellHistory.delete(index);
+      }
+      currentShellIndexRef.current = nextIndex;
+      shellHistory.set(nextIndex, { key: location.key, index: nextIndex });
+    }
+
     const mainEl = mainScrollRef.current;
     if (!mainEl) return;
 
@@ -108,6 +205,20 @@ function ShellFrame({
   if (!user) return null;
 
   const sections = getNavigationForRole(user.role);
+  const normalizedPathname = normalizePathname(location.pathname);
+  const mainNavigationPaths = sections.flatMap((section) =>
+    section.items.map((item) => normalizePathname(item.to))
+  );
+  const isMainNavigationPage =
+    normalizedPathname === normalizePathname(getRoleHomeRoute(user.role)) ||
+    mainNavigationPaths.includes(normalizedPathname);
+  const handleBack = () => {
+    if (shellHistoryRef.current.has(currentShellIndexRef.current - 1)) {
+      navigate(-1);
+      return;
+    }
+    navigate(getParentRoute(location.pathname, user.role));
+  };
   const initials = getInitials(user.fullName);
 
   const handleLogout = async () => {
@@ -320,6 +431,25 @@ function ShellFrame({
           </div>
 
           <div ref={profileContainerRef} className="flex items-center gap-sm md:gap-md shrink-0 relative">
+            <button
+              type="button"
+              onClick={() => void handleRefreshPage()}
+              disabled={isRefreshingPage}
+              aria-label={isRefreshingPage ? 'Refreshing page data' : 'Refresh page data'}
+              aria-busy={isRefreshingPage}
+              title={isRefreshingPage ? 'Refreshing page data' : 'Refresh page data'}
+              className="inline-flex items-center justify-center gap-xs h-9 px-sm rounded border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card hover:bg-light-elevated dark:hover:bg-dark-elevated text-light-on-surface-secondary disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <span
+                className={`material-symbols-outlined text-[20px] ${isRefreshingPage ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              >
+                {isRefreshingPage ? 'progress_activity' : 'refresh'}
+              </span>
+              <span className="hidden sm:inline text-label-sm">
+                {isRefreshingPage ? 'Refreshing' : 'Refresh'}
+              </span>
+            </button>
             <ConnectivityPill />
             <button
               type="button"
@@ -379,15 +509,44 @@ function ShellFrame({
           </div>
         </header>
 
+        {refreshFeedback && (
+          <div
+            role={refreshFeedback.type === 'error' ? 'alert' : 'status'}
+            aria-live="polite"
+            className={`fixed top-[4.5rem] right-4 z-[70] max-w-[calc(100vw-2rem)] rounded-md border px-md py-sm shadow-lg text-body-sm ${
+              refreshFeedback.type === 'error'
+                ? 'border-danger/40 bg-danger-light text-danger-text'
+                : 'border-success/40 bg-success-light text-success-text'
+            }`}
+          >
+            {refreshFeedback.message}
+          </div>
+        )}
+
         <main
           ref={mainScrollRef}
           data-testid="app-main-scroll"
           onScroll={(e) => {
             scrollPositionsRef.current.set(location.key, e.currentTarget.scrollTop);
           }}
-          className="flex-1 overflow-y-auto overflow-x-hidden p-lg lg:p-xl flex flex-col gap-xl"
+          className="ls-main-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-lg lg:p-xl"
         >
-          {children}
+          <div data-testid="app-main-content" className="flex min-h-max w-full flex-col gap-xl">
+            {!isMainNavigationPage && normalizedPathname !== '/' && (
+              <div className="-mb-md">
+                <button
+                  type="button"
+                  onClick={handleBack}
+                  className="inline-flex items-center gap-sm rounded-md px-md py-sm text-label-md text-light-on-surface-secondary hover:bg-light-elevated dark:hover:bg-dark-elevated"
+                  aria-label="Go back"
+                >
+                  <span className="material-symbols-outlined text-[20px]">arrow_back</span>
+                  Back
+                </button>
+              </div>
+            )}
+            {children}
+          </div>
         </main>
       </div>
     </div>

@@ -1,6 +1,8 @@
+import { SerialNumberTable } from '../../../components/ui/SerialNumberTable';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '../../../lib/api-client';
+import { useAvailableYears } from '../../../lib/use-available-years';
 import { formatDate } from '../../../lib/formatters';
 import { useAuthStore } from '../../../stores/auth.store';
 import { AppShell } from '../../../components/layout/AppShell';
@@ -22,6 +24,7 @@ import {
 import type { ExecutiveAddedShopItem } from '../../../types/sales';
 
 export function ExecutiveAddedShopsPage() {
+  const availableYears = useAvailableYears('executiveShops');
   const qc = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const canEdit = user?.role === 'ADMIN' || user?.role === 'SALES_MANAGER';
@@ -154,7 +157,7 @@ export function ExecutiveAddedShopsPage() {
               ariaLabel="Filter year"
               value={String(year)}
               onChange={(v) => setYear(Number(v))}
-              options={[2024, 2025, 2026, 2027].map((y) => ({
+              options={availableYears.map((y) => ({
                 value: String(y),
                 label: String(y),
               }))}
@@ -170,7 +173,7 @@ export function ExecutiveAddedShopsPage() {
       {!isLoading && !error && (
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <SerialNumberTable className="w-full text-left border-collapse">
               <thead className="bg-light-elevated dark:bg-dark-elevated border-b border-light-border">
                 <tr>
                   <th className="px-lg py-md text-label-md">Shop Name</th>
@@ -257,7 +260,7 @@ export function ExecutiveAddedShopsPage() {
                   </tr>
                 )}
               </tbody>
-            </table>
+            </SerialNumberTable>
           </div>
           <PaginationBar
             page={data?.page ?? page}

@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef } from 'react';
+
 export const DEFAULT_PAGE_SIZE = 10;
 
 export interface PaginatedResponseMeta {
@@ -73,10 +75,31 @@ export function PaginationBar({
   const rangeStart = (currentPage - 1) * pageSize + 1;
   const rangeEnd = Math.min(currentPage * pageSize, totalRecords);
   const visiblePages = getVisiblePageNumbers(currentPage, totalPages);
+  const paginationRef = useRef<HTMLElement>(null);
+
+  useLayoutEffect(() => {
+    const nav = paginationRef.current;
+    if (!nav) return;
+    let sibling = nav.previousElementSibling;
+    while (sibling) {
+      const table: HTMLTableElement | null = sibling.matches('table')
+        ? sibling as HTMLTableElement
+        : sibling.querySelector('table');
+      if (table) {
+        table.querySelectorAll<HTMLElement>('.ls-serial-value[data-serial-index]').forEach((cell) => {
+          cell.textContent = String((currentPage - 1) * pageSize + Number(cell.dataset.serialIndex) + 1);
+        });
+        break;
+      }
+      sibling = sibling.previousElementSibling;
+    }
+  });
 
   return (
     <nav
+      ref={paginationRef}
       aria-label="Table pagination"
+      data-serial-offset={(currentPage - 1) * pageSize}
       className="px-lg py-md border-t border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card flex flex-col sm:flex-row sm:items-center sm:justify-between gap-sm text-body-sm"
     >
       <div className="flex flex-wrap items-center gap-sm text-light-on-surface-secondary dark:text-dark-on-surface-secondary tabular-nums">

@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react';
+import { SerialNumberTable } from '../../../components/ui/SerialNumberTable';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { apiRequest, getApiBaseUrl } from '../../../lib/api-client';
@@ -10,7 +11,7 @@ import { AppShell } from '../../../components/layout/AppShell';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
-import { InputField } from '../../../components/ui/Input';
+import { InputField, TextareaField } from '../../../components/ui/Input';
 import { DEFAULT_PAGE_SIZE, PaginationBar } from '../../../components/ui/PaginationBar';
 import { ErrorBanner } from '../../../components/feedback/StatusStates';
 import {
@@ -19,6 +20,7 @@ import {
   type FieldErrors,
 } from '../../../lib/validation';
 import type { PasswordResetRequestItem } from '../../../types/auth';
+import type { CompanyDetails } from '../../../types/sales';
 
 export function SettingsPage() {
   const qc = useQueryClient();
@@ -40,6 +42,15 @@ export function SettingsPage() {
     email: string;
     temp: string;
   } | null>(null);
+  const [companyEditing, setCompanyEditing] = useState(false);
+  const companyEditingRef = useRef(companyEditing);
+  companyEditingRef.current = companyEditing;
+  const [companyErrors, setCompanyErrors] = useState<FieldErrors>({});
+  const [companyForm, setCompanyForm] = useState<CompanyDetails>({
+    companyName: 'LoopSpring Technologies & Consultancy Pvt Ltd', companyEmail: 'loopspring2@gmail.com',
+    companyAddress: '', companyPhone: '+91 7708064355', bankName: '',
+    accountHolderName: '', accountNumber: '', ifscCode: '', upiQrDataUrl: null, upiId: '',
+  });
 
   const isAdmin = user?.role === 'ADMIN';
   const [resetPage, setResetPage] = useState(1);
@@ -56,6 +67,78 @@ export function SettingsPage() {
       }>(`/admin/password-resets?page=${resetPage}&pageSize=${DEFAULT_PAGE_SIZE}`),
     enabled: isAdmin,
   });
+
+  const companyQuery = useQuery({
+    queryKey: ['settings', 'company-details'],
+    queryFn: () => apiRequest<CompanyDetails>('/settings/company-details'),
+    enabled: isAdmin,
+  });
+
+  useEffect(() => {
+    if (companyQuery.data && !companyEditingRef.current) setCompanyForm(companyQuery.data);
+  }, [companyQuery.data]);
+
+  const companyMutation = useMutation({
+    mutationFn: () => apiRequest<CompanyDetails>('/settings/company-details', {
+      method: 'PATCH',
+      body: JSON.stringify({
+        companyName: companyForm.companyName,
+        companyEmail: companyForm.companyEmail,
+        companyAddress: companyForm.companyAddress,
+        companyPhone: companyForm.companyPhone,
+        bankName: companyForm.bankName,
+        accountHolderName: companyForm.accountHolderName,
+        accountNumber: companyForm.accountNumber,
+        ifscCode: companyForm.ifscCode,
+        upiQrDataUrl: companyForm.upiQrDataUrl,
+        upiId: companyForm.upiId ?? '',
+      }),
+    }),
+    onSuccess: (saved) => {
+      setCompanyForm(saved);
+      setCompanyEditing(false);
+      setCompanyErrors({});
+      setStatusMsg('Company details updated successfully.');
+      void qc.invalidateQueries({ queryKey: ['sales', 'quotation-company-details'] });
+    },
+  });
+
+  const handleCompanySave = (event: FormEvent) => {
+    event.preventDefault();
+    const errors: FieldErrors = {};
+    for (const [field, value] of Object.entries(companyForm)) {
+      if (field !== 'upiQrDataUrl' && field !== 'upiId' && field !== 'id' && field !== 'versionId' && field !== 'updatedAt' && field !== 'companyEmail' && !String(value ?? '').trim()) {
+        errors[field] = 'This field is required';
+      }
+    }
+    if (!isValidPhone(companyForm.companyPhone)) errors.companyPhone = 'Enter a valid phone number';
+    if (companyForm.companyEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(companyForm.companyEmail.trim())) {
+      errors.companyEmail = 'Enter a valid email address';
+    }
+    if (companyForm.upiId?.trim() && !/^[A-Za-z0-9._-]{2,256}@[A-Za-z0-9.-]{2,64}$/.test(companyForm.upiId.trim())) {
+      errors.upiId = 'Enter a valid UPI ID such as name@upi';
+    }
+    if (Object.keys(errors).length) {
+      setCompanyErrors(errors);
+      return;
+    }
+    setCompanyErrors({});
+    companyMutation.mutate();
+  };
+
+  const handleQrUpload = (file?: File) => {
+    if (!file) return;
+    if (!['image/png', 'image/jpeg'].includes(file.type) || file.size > 2 * 1024 * 1024) {
+      setCompanyErrors({ ...companyErrors, upiQrDataUrl: 'Choose a PNG or JPG image up to 2 MB' });
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setCompanyForm({ ...companyForm, upiQrDataUrl: String(reader.result) });
+      setCompanyErrors({ ...companyErrors, upiQrDataUrl: '' });
+    };
+    reader.readAsDataURL(file);
+  };
 
   const profileMutation = useMutation({
     mutationFn: () =>
@@ -192,9 +275,6 @@ export function SettingsPage() {
               <span className="text-body-md text-light-on-surface-secondary">
                 {user.email} • <span className="font-mono text-mono-sm">{user.employeeCode}</span>
               </span>
-              <span className="text-body-sm text-light-on-surface-secondary">
-                LoopSpring Technologies &amp; Consultancy PVT LTD
-              </span>
             </div>
           </div>
           <Badge variant="success">Active Account</Badge>
@@ -236,6 +316,110 @@ export function SettingsPage() {
             </div>
           </form>
         </Card>
+
+        {isAdmin && (
+          <Card className="p-xl flex flex-col gap-lg">
+            <div className="flex flex-wrap items-start justify-between gap-md">
+              <div>
+                <h2 className="font-headline text-headline-md">Company Details</h2>
+                <p className="text-body-sm text-light-on-surface-secondary mt-xs">
+                  These details appear on newly generated quotations and PDFs.
+                </p>
+              </div>
+              {!companyEditing && (
+                <Button variant="secondary" onClick={() => setCompanyEditing(true)}>
+                  {companyForm.companyName ? 'Edit Company Details' : 'Add Company Details'}
+                </Button>
+              )}
+            </div>
+
+            {companyQuery.isLoading ? (
+              <p className="text-body-sm text-light-on-surface-secondary">Loading company details…</p>
+            ) : companyQuery.error ? (
+              <ErrorBanner message={companyQuery.error.message} />
+            ) : (
+              <form className="flex flex-col gap-lg" onSubmit={handleCompanySave} noValidate>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-lg">
+                  {([
+                    ['companyName', 'Company Name'],
+                    ['companyEmail', 'Company Email'],
+                    ['companyPhone', 'Company Phone Number'],
+                    ['upiId', 'UPI Number'],
+                    ['bankName', 'Bank Name'],
+                    ['accountHolderName', 'Account Holder Name'],
+                    ['accountNumber', 'Account Number'],
+                    ['ifscCode', 'IFSC Code'],
+                  ] as const).map(([key, label]) => (
+                    <InputField
+                      key={key}
+                      label={label}
+                      value={companyForm[key] ?? ''}
+                      type={key === 'companyEmail' ? 'email' : 'text'}
+                      error={companyErrors[key]}
+                      readOnly={!companyEditing}
+                      required={key !== 'upiId'}
+                      onChange={(event) => setCompanyForm({ ...companyForm, [key]: event.target.value })}
+                    />
+                  ))}
+                  <TextareaField
+                    label="Company Address"
+                    value={companyForm.companyAddress}
+                    error={companyErrors.companyAddress}
+                    readOnly={!companyEditing}
+                    required
+                    rows={3}
+                    maxLength={500}
+                    onChange={(event) => setCompanyForm({ ...companyForm, companyAddress: event.target.value })}
+                  />
+                </div>
+                <div className="flex flex-wrap items-start gap-xl">
+                  <div className="flex flex-col gap-sm">
+                    <label className="font-label text-label-md" htmlFor="upi-qr-upload">UPI QR Code</label>
+                    {companyForm.upiQrDataUrl ? (
+                      <img src={companyForm.upiQrDataUrl} alt="UPI QR code preview" className="w-36 h-36 object-contain rounded border border-light-border bg-white p-xs" />
+                    ) : (
+                      <div className="w-36 h-36 flex items-center justify-center rounded border border-dashed border-light-border text-body-sm text-light-on-surface-secondary">
+                        No QR uploaded
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex flex-col gap-sm pt-lg">
+                    {companyEditing && (
+                      <>
+                        <input
+                          id="upi-qr-upload"
+                          type="file"
+                          accept="image/png,image/jpeg"
+                          aria-label="Upload UPI QR code"
+                          onChange={(event) => handleQrUpload(event.target.files?.[0])}
+                          className="text-body-sm"
+                        />
+                        <span className="text-body-sm text-light-on-surface-secondary">PNG or JPG, up to 2 MB</span>
+                        {companyForm.upiQrDataUrl && (
+                          <Button type="button" variant="secondary" onClick={() => setCompanyForm({ ...companyForm, upiQrDataUrl: null })}>
+                            Remove QR Code
+                          </Button>
+                        )}
+                      </>
+                    )}
+                    {companyErrors.upiQrDataUrl && <span className="text-body-sm text-danger-text">{companyErrors.upiQrDataUrl}</span>}
+                  </div>
+                </div>
+                {companyMutation.error && <ErrorBanner message={companyMutation.error.message} />}
+                {companyEditing && (
+                  <div className="flex justify-end gap-sm">
+                    <Button type="button" variant="secondary" onClick={() => {
+                      if (companyQuery.data) setCompanyForm(companyQuery.data);
+                      setCompanyErrors({});
+                      setCompanyEditing(false);
+                    }}>Cancel</Button>
+                    <Button type="submit" loading={companyMutation.isPending}>Save Company Details</Button>
+                  </div>
+                )}
+              </form>
+            )}
+          </Card>
+        )}
 
         {/* Theme, Notifications & API URL */}
         <Card className="p-xl flex flex-col gap-lg">
@@ -393,7 +577,7 @@ export function SettingsPage() {
             )}
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <SerialNumberTable className="w-full text-left border-collapse">
                 <thead className="bg-light-elevated dark:bg-dark-elevated border-b border-light-border">
                   <tr>
                     <th className="px-lg py-md text-label-md">Requested Email</th>
@@ -462,7 +646,7 @@ export function SettingsPage() {
                     </tr>
                   )}
                 </tbody>
-              </table>
+              </SerialNumberTable>
             </div>
             <PaginationBar
               page={resetQueueQuery.data?.page ?? resetPage}

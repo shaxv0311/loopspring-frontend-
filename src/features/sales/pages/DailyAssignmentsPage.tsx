@@ -1,3 +1,4 @@
+import { SerialNumberTable } from '../../../components/ui/SerialNumberTable';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '../../../lib/api-client';
@@ -57,7 +58,7 @@ export function DailyAssignmentsPage() {
   const businessDate = queueQuery.data?.businessDate ?? todayIso();
   const isPastDate = date < businessDate;
 
-  // Synchronize checkboxes with PostgreSQL when date/executive changes without overwriting unsaved edits on 60s refresh
+  // Synchronize checkboxes when date/executive changes without overwriting unsaved edits on query refresh.
   useEffect(() => {
     setDirtySelection(false);
   }, [date, selectedExecId]);
@@ -184,7 +185,7 @@ export function DailyAssignmentsPage() {
             </span>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse ls-table">
+            <SerialNumberTable className="w-full text-left border-collapse ls-table">
               <thead className="bg-light-elevated dark:bg-dark-elevated border-b border-light-border">
                 <tr>
                   <th className="px-lg py-md text-label-md">Executive Name</th>
@@ -227,7 +228,7 @@ export function DailyAssignmentsPage() {
                   </tr>
                 )}
               </tbody>
-            </table>
+            </SerialNumberTable>
           </div>
           <PaginationBar
             page={overviewPage}

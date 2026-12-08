@@ -1,3 +1,4 @@
+import { SerialNumberTable } from '../../../components/ui/SerialNumberTable';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
@@ -137,7 +138,7 @@ export function SalesManagerDashboardPage() {
                 </span>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
+                <SerialNumberTable className="w-full text-left border-collapse">
                   <thead className="bg-light-elevated dark:bg-dark-elevated border-b border-light-border dark:border-dark-border">
                     <tr>
                       <th className="px-lg py-md text-label-md">Executive</th>
@@ -171,7 +172,7 @@ export function SalesManagerDashboardPage() {
                       </tr>
                     )}
                   </tbody>
-                </table>
+                </SerialNumberTable>
               </div>
               <PaginationBar
                 page={execPage}

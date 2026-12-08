@@ -1,3 +1,4 @@
+import { SerialNumberTable } from '../../../components/ui/SerialNumberTable';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '../../../lib/api-client';
@@ -45,7 +46,7 @@ export function MySalaryPage() {
 
       {data && (
         <Card className="overflow-hidden">
-          <table className="w-full text-left border-collapse">
+          <SerialNumberTable className="w-full text-left border-collapse">
             <thead className="bg-light-elevated dark:bg-dark-elevated border-b border-light-border">
               <tr>
                 <th className="px-lg py-md text-label-md">Month / Year</th>
@@ -98,7 +99,7 @@ export function MySalaryPage() {
                 </tr>
               )}
             </tbody>
-          </table>
+          </SerialNumberTable>
           <PaginationBar
             page={data.page ?? page}
             pageSize={data.pageSize ?? DEFAULT_PAGE_SIZE}

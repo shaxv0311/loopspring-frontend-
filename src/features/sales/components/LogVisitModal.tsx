@@ -63,7 +63,7 @@ export function LogVisitModal({
           value={status}
           onChange={(e) => setStatus(e.target.value as ShopStatus)}
         >
-          {SHOP_STATUSES.map((s) => (
+          {SHOP_STATUSES.filter((s) => s !== 'Cancelled').map((s) => (
             <option key={s} value={s}>
               {s}
             </option>

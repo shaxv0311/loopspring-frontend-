@@ -1,3 +1,4 @@
+import { SerialNumberTable } from '../../../components/ui/SerialNumberTable';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '../../../lib/api-client';
@@ -199,7 +200,7 @@ export function LeaveManagementPage() {
               </div>
             )}
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <SerialNumberTable className="w-full text-left border-collapse">
                 <thead className="bg-light-elevated dark:bg-dark-elevated border-b border-light-border">
                   <tr>
                     <th className="px-lg py-md text-label-md">Employee</th>
@@ -268,7 +269,7 @@ export function LeaveManagementPage() {
                     </tr>
                   )}
                 </tbody>
-              </table>
+              </SerialNumberTable>
             </div>
             <PaginationBar
               page={data?.page ?? page}

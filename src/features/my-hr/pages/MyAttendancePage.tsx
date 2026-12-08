@@ -1,6 +1,8 @@
+import { SerialNumberTable } from '../../../components/ui/SerialNumberTable';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '../../../lib/api-client';
+import { useAvailableYears } from '../../../lib/use-available-years';
 import { formatDate, formatTime12Hour } from '../../../lib/formatters';
 import { AppShell } from '../../../components/layout/AppShell';
 import { Badge } from '../../../components/ui/Badge';
@@ -10,6 +12,7 @@ import { ResponsiveSelect } from '../../../components/ui/ResponsiveSelect';
 import { ErrorBanner, LoadingSkeleton } from '../../../components/feedback/StatusStates';
 
 export function MyAttendancePage() {
+  const availableYears = useAvailableYears('attendance');
   const now = new Date();
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [year, setYear] = useState(now.getFullYear());
@@ -67,7 +70,7 @@ export function MyAttendancePage() {
               value={String(year)}
               onChange={(v) => setYear(Number(v))}
               size="sm"
-              options={[2024, 2025, 2026, 2027].map((y) => ({
+              options={availableYears.map((y) => ({
                 value: String(y),
                 label: String(y),
               }))}
@@ -100,7 +103,7 @@ export function MyAttendancePage() {
           </section>
 
           <Card className="overflow-hidden">
-            <table className="w-full text-left border-collapse">
+            <SerialNumberTable className="w-full text-left border-collapse">
               <thead className="bg-light-elevated dark:bg-dark-elevated border-b border-light-border">
                 <tr>
                   <th className="px-lg py-md text-label-md">Date</th>
@@ -134,7 +137,7 @@ export function MyAttendancePage() {
                   </tr>
                 )}
               </tbody>
-            </table>
+            </SerialNumberTable>
             <PaginationBar
               page={data.page ?? page}
               pageSize={data.pageSize ?? DEFAULT_PAGE_SIZE}

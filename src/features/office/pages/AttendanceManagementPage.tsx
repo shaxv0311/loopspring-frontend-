@@ -1,6 +1,8 @@
+import { SerialNumberTable } from '../../../components/ui/SerialNumberTable';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiDownloadBinary, apiRequest } from '../../../lib/api-client';
+import { useAvailableYears } from '../../../lib/use-available-years';
 import { formatDate, formatTime12Hour, shiftTimePeriod, todayIso } from '../../../lib/formatters';
 import { saveBinaryFile } from '../../../lib/platform/files';
 import { AppShell } from '../../../components/layout/AppShell';
@@ -23,6 +25,7 @@ import {
 import type { AttendanceRow } from '../../../types/office';
 
 export function AttendanceManagementPage() {
+  const availableYears = useAvailableYears('attendance');
   const qc = useQueryClient();
   const now = new Date();
   const [mode, setMode] = useState<'daily' | 'monthly' | 'yearly'>('daily');
@@ -451,7 +454,7 @@ export function AttendanceManagementPage() {
                   value={String(year)}
                   onChange={(v) => setYear(Number(v))}
                   size="sm"
-                  options={[2024, 2025, 2026, 2027].map((y) => ({
+                  options={availableYears.map((y) => ({
                     value: String(y),
                     label: String(y),
                   }))}
@@ -483,7 +486,7 @@ export function AttendanceManagementPage() {
         {mode === 'daily' && dailyQuery.data && (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <SerialNumberTable className="w-full text-left border-collapse">
                 <thead className="bg-light-elevated dark:bg-dark-elevated border-b border-light-border">
                   <tr>
                     <th className="px-lg py-md text-label-md">Employee Name</th>
@@ -570,7 +573,7 @@ export function AttendanceManagementPage() {
                     </tr>
                   )}
                 </tbody>
-              </table>
+              </SerialNumberTable>
             </div>
             <PaginationBar
               page={dailyQuery.data.page ?? page}
@@ -586,7 +589,7 @@ export function AttendanceManagementPage() {
         {mode === 'monthly' && monthlyQuery.data && (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <SerialNumberTable className="w-full text-left border-collapse">
                 <thead className="bg-light-elevated dark:bg-dark-elevated border-b border-light-border">
                   <tr>
                     <th className="px-lg py-md text-label-md">Employee Name</th>
@@ -626,7 +629,7 @@ export function AttendanceManagementPage() {
                     </tr>
                   )}
                 </tbody>
-              </table>
+              </SerialNumberTable>
             </div>
             <PaginationBar
               page={monthlyQuery.data.page ?? page}
@@ -642,7 +645,7 @@ export function AttendanceManagementPage() {
         {mode === 'yearly' && yearlyQuery.data && (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <SerialNumberTable className="w-full text-left border-collapse">
                 <thead className="bg-light-elevated dark:bg-dark-elevated border-b border-light-border">
                   <tr>
                     <th className="px-lg py-md text-label-md">Employee Name</th>
@@ -679,7 +682,7 @@ export function AttendanceManagementPage() {
                     </tr>
                   )}
                 </tbody>
-              </table>
+              </SerialNumberTable>
             </div>
             <PaginationBar
               page={yearlyQuery.data.page ?? page}

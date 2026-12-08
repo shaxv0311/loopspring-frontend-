@@ -1,6 +1,8 @@
+import { SerialNumberTable } from '../../../components/ui/SerialNumberTable';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '../../../lib/api-client';
+import { useAvailableYears } from '../../../lib/use-available-years';
 import { formatCurrencyINR, formatDate } from '../../../lib/formatters';
 import { AppShell } from '../../../components/layout/AppShell';
 import { Badge } from '../../../components/ui/Badge';
@@ -23,6 +25,7 @@ import type {
 } from '../../../types/office';
 
 export function SalaryManagementPage() {
+  const availableYears = useAvailableYears('salaries');
   const qc = useQueryClient();
   const now = new Date();
   const [month, setMonth] = useState(now.getMonth() + 1);
@@ -330,7 +333,7 @@ export function SalaryManagementPage() {
               ariaLabel="Filter year"
               value={String(year)}
               onChange={(v) => setYear(Number(v))}
-              options={[2024, 2025, 2026, 2027].map((y) => ({
+              options={availableYears.map((y) => ({
                 value: String(y),
                 label: String(y),
               }))}
@@ -372,8 +375,8 @@ export function SalaryManagementPage() {
 
       {data && (
         <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse ls-table">
+          <div className="overflow-x-auto overflow-y-hidden">
+            <SerialNumberTable className="w-full text-left border-collapse ls-table">
               <thead className="bg-light-elevated dark:bg-dark-elevated border-b border-light-border">
                 <tr>
                   <th className="px-lg py-md text-label-md">Employee Name</th>
@@ -463,7 +466,7 @@ export function SalaryManagementPage() {
                   </tr>
                 )}
               </tbody>
-            </table>
+            </SerialNumberTable>
           </div>
           <PaginationBar
             page={data.page ?? page}
@@ -607,7 +610,7 @@ export function SalaryManagementPage() {
             <div className="pt-md border-t border-light-border flex flex-col gap-sm">
               <h3 className="font-headline text-headline-sm">Salary Transaction History</h3>
               <div className="border border-light-border rounded overflow-x-auto max-h-56">
-                <table className="w-full text-left border-collapse ls-table">
+                <SerialNumberTable className="w-full text-left border-collapse ls-table">
                   <thead className="bg-light-elevated dark:bg-dark-elevated border-b border-light-border">
                     <tr>
                       <th className="px-md py-xs">Date</th>
@@ -650,7 +653,7 @@ export function SalaryManagementPage() {
                       </tr>
                     )}
                   </tbody>
-                </table>
+                </SerialNumberTable>
                 <PaginationBar
                   page={curHistPage}
                   totalRecords={(currentHistoryQuery.data?.items ?? []).length}
@@ -802,7 +805,7 @@ export function SalaryManagementPage() {
                 Previous Balance Transaction History
               </h3>
               <div className="border border-light-border rounded overflow-x-auto max-h-56">
-                <table className="w-full text-left border-collapse ls-table">
+                <SerialNumberTable className="w-full text-left border-collapse ls-table">
                   <thead className="bg-light-elevated dark:bg-dark-elevated border-b border-light-border">
                     <tr>
                       <th className="px-md py-xs">Date</th>
@@ -845,7 +848,7 @@ export function SalaryManagementPage() {
                       </tr>
                     )}
                   </tbody>
-                </table>
+                </SerialNumberTable>
                 <PaginationBar
                   page={prevHistPage}
                   totalRecords={(prevHistoryQuery.data?.items ?? []).length}

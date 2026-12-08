@@ -1,14 +1,20 @@
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
-import { apiRequest } from '../../../lib/api-client';
-import { formatDate, todayIso } from '../../../lib/formatters';
-import { AppShell } from '../../../components/layout/AppShell';
-import { Badge } from '../../../components/ui/Badge';
-import { Button } from '../../../components/ui/Button';
-import { Card, KpiCard } from '../../../components/ui/Card';
-import { paginateItems, PaginationBar } from '../../../components/ui/PaginationBar';
-import { ErrorBanner, LoadingSkeleton } from '../../../components/feedback/StatusStates';
+import { SerialNumberTable } from '../../../components/ui/SerialNumberTable';
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
+import { apiRequest } from "../../../lib/api-client";
+import { formatDate, todayIso } from "../../../lib/formatters";
+import { AppShell } from "../../../components/layout/AppShell";
+import { Badge } from "../../../components/ui/Badge";
+import { Card, KpiCard } from "../../../components/ui/Card";
+import {
+  paginateItems,
+  PaginationBar,
+} from "../../../components/ui/PaginationBar";
+import {
+  ErrorBanner,
+  LoadingSkeleton,
+} from "../../../components/feedback/StatusStates";
 
 interface AdminDashboardData {
   kpis: {
@@ -50,8 +56,8 @@ export function AdminDashboardPage() {
   const navigate = useNavigate();
   const [activityPage, setActivityPage] = useState(1);
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['dashboard', 'admin'],
-    queryFn: () => apiRequest<AdminDashboardData>('/dashboard/admin'),
+    queryKey: ["dashboard", "admin"],
+    queryFn: () => apiRequest<AdminDashboardData>("/dashboard/admin"),
   });
 
   const totalProjects = data
@@ -60,34 +66,21 @@ export function AdminDashboardPage() {
         data.projectOverview.onDevelopment +
           data.projectOverview.onHold +
           data.projectOverview.completed +
-          data.projectOverview.cancelled
+          data.projectOverview.cancelled,
       )
     : 1;
 
   return (
-    <AppShell breadcrumbs={['Admin Dashboard']}>
+    <AppShell breadcrumbs={["Admin Dashboard"]}>
       <div className="flex flex-wrap items-center justify-between gap-lg">
         <div className="flex flex-col gap-xs">
           <h1 className="font-headline text-headline-lg">Executive Overview</h1>
           <p className="font-body text-body-md text-light-on-surface-secondary dark:text-dark-on-surface-secondary">
-            Unified operations across Office, Sales, and Projects — {formatDate(todayIso())}
+            Unified operations across Office, Sales, and Projects —{" "}
+            {formatDate(todayIso())}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-sm">
-          <Button
-            variant="secondary"
-            icon="person_add"
-            onClick={() => navigate('/office/employees')}
-          >
-            Add Employee
-          </Button>
-          <Button
-            variant="secondary"
-            icon="event_available"
-            onClick={() => navigate('/office/attendance')}
-          >
-            View Attendance
-          </Button>
+        {/* <div className="flex flex-wrap items-center gap-sm">
           <Button
             variant="secondary"
             icon="storefront"
@@ -95,14 +88,13 @@ export function AdminDashboardPage() {
           >
             View Sales Overview
           </Button>
-          <Button icon="add_circle" onClick={() => navigate('/projects/on-hold')}>
-            Create Project
-          </Button>
-        </div>
+        </div> */}
       </div>
 
       {isLoading && <LoadingSkeleton rows={6} />}
-      {error && <ErrorBanner message={error.message} onRetry={() => void refetch()} />}
+      {error && (
+        <ErrorBanner message={error.message} onRetry={() => void refetch()} />
+      )}
 
       {data && (
         <>
@@ -167,13 +159,18 @@ export function AdminDashboardPage() {
               <div className="flex items-center justify-between gap-sm">
                 <div className="flex items-center gap-sm">
                   <span className="w-2.5 h-2.5 rounded-full bg-office-accent" />
-                  <h2 className="font-headline text-headline-sm">Attendance Overview</h2>
+                  <h2 className="font-headline text-headline-sm">
+                    Attendance Overview
+                  </h2>
                 </div>
                 <Badge variant="office">Last 7 Days</Badge>
               </div>
               <div className="grid grid-cols-7 gap-sm items-end h-32 pt-md">
                 {data.attendanceOverview.map((d) => (
-                  <div key={d.date} className="flex flex-col items-center gap-xs h-full justify-end">
+                  <div
+                    key={d.date}
+                    className="flex flex-col items-center gap-xs h-full justify-end"
+                  >
                     <div
                       className="w-full bg-office-accent rounded-sm transition-all"
                       style={{ height: `${Math.max(8, d.rate)}%` }}
@@ -191,11 +188,13 @@ export function AdminDashboardPage() {
               <div className="flex items-center justify-between gap-sm">
                 <div className="flex items-center gap-sm">
                   <span className="w-2.5 h-2.5 rounded-full bg-project-accent" />
-                  <h2 className="font-headline text-headline-sm">Project Overview</h2>
+                  <h2 className="font-headline text-headline-sm">
+                    Project Overview
+                  </h2>
                 </div>
                 <button
                   type="button"
-                  onClick={() => navigate('/projects/on-hold')}
+                  onClick={() => navigate("/projects/on-hold")}
                   className="font-label text-label-md text-project-accent hover:underline"
                 >
                   View On Hold
@@ -204,23 +203,39 @@ export function AdminDashboardPage() {
               <div className="flex flex-col gap-md">
                 {[
                   {
-                    label: 'On Development',
+                    label: "On Development",
                     value: data.projectOverview.onDevelopment,
-                    color: 'bg-project-accent',
+                    color: "bg-project-accent",
                   },
-                  { label: 'On Hold', value: data.projectOverview.onHold, color: 'bg-warning' },
-                  { label: 'Completed', value: data.projectOverview.completed, color: 'bg-success' },
-                  { label: 'Cancelled', value: data.projectOverview.cancelled, color: 'bg-danger' },
+                  {
+                    label: "On Hold",
+                    value: data.projectOverview.onHold,
+                    color: "bg-warning",
+                  },
+                  {
+                    label: "Completed",
+                    value: data.projectOverview.completed,
+                    color: "bg-success",
+                  },
+                  {
+                    label: "Cancelled",
+                    value: data.projectOverview.cancelled,
+                    color: "bg-danger",
+                  },
                 ].map((bar) => (
                   <div key={bar.label} className="flex flex-col gap-xs">
                     <div className="flex justify-between text-body-sm">
                       <span>{bar.label}</span>
-                      <span className="font-medium tabular-nums">{bar.value}</span>
+                      <span className="font-medium tabular-nums">
+                        {bar.value}
+                      </span>
                     </div>
                     <div className="w-full h-2 rounded-full bg-light-elevated dark:bg-dark-elevated overflow-hidden">
                       <div
                         className={`h-full ${bar.color} rounded-full`}
-                        style={{ width: `${Math.round((bar.value / totalProjects) * 100)}%` }}
+                        style={{
+                          width: `${Math.round((bar.value / totalProjects) * 100)}%`,
+                        }}
                       />
                     </div>
                   </div>
@@ -232,9 +247,13 @@ export function AdminDashboardPage() {
               <div className="flex items-center justify-between gap-sm">
                 <div className="flex items-center gap-sm">
                   <span className="w-2.5 h-2.5 rounded-full bg-sales-accent" />
-                  <h2 className="font-headline text-headline-sm">Sales Overview</h2>
+                  <h2 className="font-headline text-headline-sm">
+                    Sales Overview
+                  </h2>
                 </div>
-                <Badge variant="sales">{data.salesOverview.totalShops} Shops</Badge>
+                <Badge variant="sales">
+                  {data.salesOverview.totalShops} Shops
+                </Badge>
               </div>
               <div className="grid grid-cols-2 gap-md">
                 <div className="p-md rounded bg-light-elevated dark:bg-dark-elevated flex flex-col gap-xs">
@@ -262,7 +281,9 @@ export function AdminDashboardPage() {
                   </span>
                 </div>
                 <div className="p-md rounded bg-light-elevated dark:bg-dark-elevated flex flex-col gap-xs">
-                  <span className="text-body-sm text-light-on-surface-secondary">Completed</span>
+                  <span className="text-body-sm text-light-on-surface-secondary">
+                    Completed
+                  </span>
                   <span className="font-headline text-headline-md text-success-text tabular-nums">
                     {data.salesOverview.completed}
                   </span>
@@ -274,16 +295,20 @@ export function AdminDashboardPage() {
           {/* Recent Activities Audit Table */}
           <Card className="overflow-hidden">
             <div className="px-xl py-lg border-b border-light-border dark:border-dark-border flex items-center justify-between">
-              <h2 className="font-headline text-headline-md">Recent Activities</h2>
+              <h2 className="font-headline text-headline-md">
+                Recent Activities
+              </h2>
               <span className="text-body-sm text-light-on-surface-secondary">
                 Cross-module audit log
               </span>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <SerialNumberTable className="w-full text-left border-collapse">
                 <thead className="bg-light-elevated dark:bg-dark-elevated border-b border-light-border dark:border-dark-border">
                   <tr>
-                    <th className="px-xl py-md text-label-md">Activity Description</th>
+                    <th className="px-xl py-md text-label-md">
+                      Activity Description
+                    </th>
                     <th className="px-xl py-md text-label-md">Actor</th>
                     <th className="px-xl py-md text-label-md">Module</th>
                     <th className="px-xl py-md text-label-md">Date</th>
@@ -291,36 +316,40 @@ export function AdminDashboardPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-light-border dark:divide-dark-border">
-                  {paginateItems(data.recentActivities, activityPage).items.map((act) => (
-                    <tr
-                      key={act.id}
-                      className="hover:bg-light-elevated/60 dark:hover:bg-dark-elevated/60"
-                    >
-                      <td className="px-xl py-md text-body-md">{act.description}</td>
-                      <td className="px-xl py-md text-body-md">
-                        {act.actorName ?? act.actorEmail ?? 'System'}
-                      </td>
-                      <td className="px-xl py-md">
-                        <Badge
-                          variant={
-                            act.module === 'SALES'
-                              ? 'sales'
-                              : act.module === 'PROJECTS'
-                                ? 'project'
-                                : 'office'
-                          }
-                        >
-                          {act.module}
-                        </Badge>
-                      </td>
-                      <td className="px-xl py-md text-body-sm text-light-on-surface-secondary tabular-nums">
-                        {formatDate(act.createdAt)}
-                      </td>
-                      <td className="px-xl py-md">
-                        <Badge variant="info">{act.statusLabel}</Badge>
-                      </td>
-                    </tr>
-                  ))}
+                  {paginateItems(data.recentActivities, activityPage).items.map(
+                    (act) => (
+                      <tr
+                        key={act.id}
+                        className="hover:bg-light-elevated/60 dark:hover:bg-dark-elevated/60"
+                      >
+                        <td className="px-xl py-md text-body-md">
+                          {act.description}
+                        </td>
+                        <td className="px-xl py-md text-body-md">
+                          {act.actorName ?? act.actorEmail ?? "System"}
+                        </td>
+                        <td className="px-xl py-md">
+                          <Badge
+                            variant={
+                              act.module === "SALES"
+                                ? "sales"
+                                : act.module === "PROJECTS"
+                                  ? "project"
+                                  : "office"
+                            }
+                          >
+                            {act.module}
+                          </Badge>
+                        </td>
+                        <td className="px-xl py-md text-body-sm text-light-on-surface-secondary tabular-nums">
+                          {formatDate(act.createdAt)}
+                        </td>
+                        <td className="px-xl py-md">
+                          <Badge variant="info">{act.statusLabel}</Badge>
+                        </td>
+                      </tr>
+                    ),
+                  )}
                   {data.recentActivities.length === 0 && (
                     <tr>
                       <td
@@ -332,7 +361,7 @@ export function AdminDashboardPage() {
                     </tr>
                   )}
                 </tbody>
-              </table>
+              </SerialNumberTable>
             </div>
             <PaginationBar
               page={activityPage}

@@ -33,6 +33,8 @@ export interface ProjectSummary {
   sourceShopId: string | null;
   status: ProjectStatus;
   projectAmount: number;
+  baseProjectAmount?: number;
+  extraProjectAmount?: number;
   paidAmount: number;
   unpaidAmount: number;
   paymentStatus: ProjectPaymentStatus;

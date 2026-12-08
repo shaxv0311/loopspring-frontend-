@@ -18,7 +18,28 @@ export class ApiError extends Error {
 
 export function getApiBaseUrl(): string {
   const override = useUiStore.getState().apiBaseUrlOverride;
-  return (override?.trim() || env.API_BASE_URL).replace(/\/+$/, '');
+  const baseUrl = (override?.trim() || env.API_BASE_URL).replace(/\/+$/, '');
+  if (import.meta.env.PROD) {
+    if (baseUrl.startsWith('/')) {
+      if (!/^\/api(?:\/|$)/.test(baseUrl) || baseUrl.startsWith('//') || baseUrl.includes('\\')) {
+        throw new Error('Production same-origin API base URL must be /api or a path beneath /api.');
+      }
+    } else {
+      let parsed: URL;
+      try {
+        parsed = new URL(baseUrl);
+      } catch {
+        throw new Error('Production API base URL must be HTTPS or a same-origin /api path.');
+      }
+      if (
+        parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.search || parsed.hash ||
+        !parsed.pathname.replace(/\/+$/, '').endsWith('/api')
+      ) {
+        throw new Error('Production API base URL must be a clean HTTPS URL ending in /api.');
+      }
+    }
+  }
+  return baseUrl;
 }
 
 let refreshPromise: Promise<string | null> | null = null;

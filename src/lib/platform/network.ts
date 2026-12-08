@@ -30,13 +30,9 @@ export function startNetworkMonitor(): () => void {
   window.addEventListener('online', handleOnline);
   window.addEventListener('offline', handleOffline);
   void checkBackendHealth();
-  const timer = setInterval(() => {
-    void checkBackendHealth();
-  }, 30_000);
 
   return () => {
     window.removeEventListener('online', handleOnline);
     window.removeEventListener('offline', handleOffline);
-    clearInterval(timer);
   };
 }

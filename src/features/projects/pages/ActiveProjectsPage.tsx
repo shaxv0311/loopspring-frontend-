@@ -1,12 +1,16 @@
+import { SerialNumberTable } from '../../../components/ui/SerialNumberTable';
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { apiRequest } from '../../../lib/api-client';
+import { useAuthStore } from '../../../stores/auth.store';
 import { formatCurrencyINR, formatDate } from '../../../lib/formatters';
 import { AppShell } from '../../../components/layout/AppShell';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
+import { Modal } from '../../../components/ui/Modal';
+import { InputField, TextareaField } from '../../../components/ui/Input';
 import { DEFAULT_PAGE_SIZE, PaginationBar } from '../../../components/ui/PaginationBar';
 import { EmptyState, ErrorBanner, LoadingSkeleton } from '../../../components/feedback/StatusStates';
 import type { ProjectPaymentStatus, ProjectSummary } from '../../../types/projects';
@@ -19,7 +23,12 @@ function getPaymentStatusVariant(status: ProjectPaymentStatus): 'success' | 'war
 
 export function ActiveProjectsPage() {
   const navigate = useNavigate();
-  const [page, setPage] = useState(1);
+  const isAdmin = useAuthStore((state) => state.user?.role === 'ADMIN');
+  const qc = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const page = Math.max(1, Number(searchParams.get('page') ?? 1));
+  const [editing, setEditing] = useState<ProjectSummary | null>(null);
+  const [editForm, setEditForm] = useState({ name: '', clientName: '', description: '', startDate: '', estimatedEndDate: '', projectAmount: '', extraProjectAmount: '' });
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['projects', 'On Development', page],
     queryFn: () =>
@@ -33,6 +42,10 @@ export function ActiveProjectsPage() {
   });
 
   const items = data?.items ?? [];
+  const saveProject = useMutation({
+    mutationFn: () => apiRequest(`/projects/${editing?.id}`, { method: 'PATCH', body: JSON.stringify({ ...editForm, projectAmount: Number(editForm.projectAmount), extraProjectAmount: Number(editForm.extraProjectAmount), startDate: editForm.startDate || null, estimatedEndDate: editForm.estimatedEndDate || null }) }),
+    onSuccess: () => { setEditing(null); void qc.invalidateQueries({ queryKey: ['projects'] }); void qc.invalidateQueries({ queryKey: ['sales', 'shops'] }); },
+  });
 
   return (
     <AppShell breadcrumbs={['Project Management', 'On Development']}>
@@ -61,8 +74,8 @@ export function ActiveProjectsPage() {
 
       {!isLoading && !error && items.length > 0 && (
         <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse ls-table">
+          <div className="overflow-x-auto overflow-y-hidden">
+            <SerialNumberTable className="w-full text-left border-collapse ls-table">
               <thead className="bg-light-elevated dark:bg-dark-elevated border-b border-light-border">
                 <tr>
                   <th className="px-lg py-md text-label-md">Project</th>
@@ -133,30 +146,69 @@ export function ActiveProjectsPage() {
                         <Badge variant={getPaymentStatusVariant(payStatus)}>{payStatus}</Badge>
                       </td>
                       <td className="px-lg py-md text-right whitespace-nowrap">
-                        <Button
-                          variant="project"
-                          className="px-md py-xs text-label-sm"
-                          onClick={() => navigate(`/projects/${proj.id}`)}
-                        >
-                          Open Project &amp; Tasks
-                        </Button>
+                        <div className="inline-flex items-center justify-end gap-xs">
+                          <Button
+                            variant="project"
+                            icon="folder_open"
+                            className="h-8 w-8 !gap-0 !p-0"
+                            aria-label={`Open project and tasks for ${proj.name}`}
+                            title={`Open project and tasks for ${proj.name}`}
+                            onClick={() => navigate(`/projects/${proj.id}`)}
+                          />
+                          {isAdmin && (
+                            <Button
+                              variant="secondary"
+                              icon="edit"
+                              className="h-8 w-8 !gap-0 !p-0"
+                              aria-label={`Edit development project ${proj.name}`}
+                              title={`Edit development project ${proj.name}`}
+                              onClick={() => {
+                                setEditing(proj);
+                                setEditForm({
+                                  name: proj.name,
+                                  clientName: proj.clientName,
+                                  description: proj.description ?? '',
+                                  startDate: proj.startDate ?? '',
+                                  estimatedEndDate: proj.estimatedEndDate ?? '',
+                                  projectAmount: String(
+                                    proj.baseProjectAmount ?? proj.projectAmount ?? 0
+                                  ),
+                                  extraProjectAmount: String(proj.extraProjectAmount ?? 0),
+                                });
+                              }}
+                            />
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
                 })}
               </tbody>
-            </table>
+            </SerialNumberTable>
           </div>
           <PaginationBar
             page={data?.page ?? page}
             pageSize={data?.pageSize ?? DEFAULT_PAGE_SIZE}
             totalRecords={data?.totalRecords ?? items.length}
             totalPages={data?.totalPages}
-            onPageChange={setPage}
+            onPageChange={(nextPage) => setSearchParams((current) => { current.set('page', String(nextPage)); return current; })}
             itemLabel="projects"
           />
         </Card>
       )}
+      <Modal open={Boolean(editing)} onClose={() => setEditing(null)} title="Edit Development Project" maxWidth="max-w-xl">
+        <form className="grid grid-cols-1 md:grid-cols-2 gap-md" onSubmit={(event) => { event.preventDefault(); saveProject.mutate(); }}>
+          <InputField label="Project Name" value={editForm.name} onChange={(event) => setEditForm({ ...editForm, name: event.target.value })} required />
+          <InputField label="Client / Shop Name" value={editForm.clientName} onChange={(event) => setEditForm({ ...editForm, clientName: event.target.value })} required />
+          <TextareaField label="Project Description" rows={2} value={editForm.description} onChange={(event) => setEditForm({ ...editForm, description: event.target.value })} />
+          <InputField label="Project Start Date" type="date" value={editForm.startDate} onChange={(event) => setEditForm({ ...editForm, startDate: event.target.value })} />
+          <InputField label="Estimated End Date" type="date" value={editForm.estimatedEndDate} onChange={(event) => setEditForm({ ...editForm, estimatedEndDate: event.target.value })} />
+          <InputField label="Estimated Project Amount" type="number" min="0" step="0.01" value={editForm.projectAmount} onChange={(event) => setEditForm({ ...editForm, projectAmount: event.target.value })} required />
+          <InputField label="Extra Project Amount" type="number" min="0" step="0.01" value={editForm.extraProjectAmount} onChange={(event) => setEditForm({ ...editForm, extraProjectAmount: event.target.value })} required />
+          {saveProject.error && <div className="md:col-span-2"><ErrorBanner message={saveProject.error.message} /></div>}
+          <div className="md:col-span-2 flex justify-end gap-sm"><Button variant="secondary" onClick={() => setEditing(null)}>Cancel</Button><Button type="submit" variant="project" loading={saveProject.isPending}>Save Project</Button></div>
+        </form>
+      </Modal>
     </AppShell>
   );
 }

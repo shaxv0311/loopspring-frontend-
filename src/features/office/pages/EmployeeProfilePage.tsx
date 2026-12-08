@@ -1,11 +1,12 @@
+import { SerialNumberTable } from '../../../components/ui/SerialNumberTable';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { apiRequest } from '../../../lib/api-client';
+import { useAvailableYears } from '../../../lib/use-available-years';
 import { formatCurrencyINR, formatDate, formatTime12Hour, getInitials } from '../../../lib/formatters';
 import { AppShell } from '../../../components/layout/AppShell';
 import { Badge } from '../../../components/ui/Badge';
-import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { paginateItems, PaginationBar } from '../../../components/ui/PaginationBar';
 import { ResponsiveSelect } from '../../../components/ui/ResponsiveSelect';
@@ -49,8 +50,8 @@ interface EmployeeProfileResponse {
 }
 
 export function EmployeeProfilePage() {
+  const availableYears = useAvailableYears('attendance');
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
   const [tab, setTab] = useState<'overview' | 'attendance' | 'leave' | 'salary'>('overview');
   const now = new Date();
   const [month, setMonth] = useState(now.getMonth() + 1);
@@ -100,9 +101,6 @@ export function EmployeeProfilePage() {
                 </div>
               </div>
             </div>
-            <Button variant="secondary" onClick={() => navigate('/office/employees')}>
-              Back to Directory
-            </Button>
           </Card>
 
           <div className="border-b border-light-border dark:border-dark-border flex items-center gap-lg overflow-x-auto">
@@ -261,7 +259,7 @@ export function EmployeeProfilePage() {
                       value={String(year)}
                       onChange={(v) => setYear(Number(v))}
                       size="sm"
-                      options={[2024, 2025, 2026, 2027].map((y) => ({
+                      options={availableYears.map((y) => ({
                         value: String(y),
                         label: String(y),
                       }))}
@@ -270,7 +268,7 @@ export function EmployeeProfilePage() {
                 </div>
               </Card>
               <Card className="overflow-hidden">
-                <table className="w-full text-left border-collapse">
+                <SerialNumberTable className="w-full text-left border-collapse">
                   <thead className="bg-light-elevated dark:bg-dark-elevated border-b border-light-border">
                     <tr>
                       <th className="px-lg py-md text-label-md">Date</th>
@@ -304,7 +302,7 @@ export function EmployeeProfilePage() {
                       </tr>
                     )}
                   </tbody>
-                </table>
+                </SerialNumberTable>
                 <PaginationBar
                   page={attPage}
                   totalRecords={data.attendance.length}
@@ -317,7 +315,7 @@ export function EmployeeProfilePage() {
 
           {tab === 'leave' && (
             <Card className="overflow-hidden">
-              <table className="w-full text-left border-collapse">
+              <SerialNumberTable className="w-full text-left border-collapse">
                 <thead className="bg-light-elevated dark:bg-dark-elevated border-b border-light-border">
                   <tr>
                     <th className="px-lg py-md text-label-md">Leave Date</th>
@@ -349,7 +347,7 @@ export function EmployeeProfilePage() {
                     </tr>
                   )}
                 </tbody>
-              </table>
+              </SerialNumberTable>
               <PaginationBar
                 page={leavePage}
                 totalRecords={data.leaves.length}
@@ -361,7 +359,7 @@ export function EmployeeProfilePage() {
 
           {tab === 'salary' && (
             <Card className="overflow-hidden">
-              <table className="w-full text-left border-collapse">
+              <SerialNumberTable className="w-full text-left border-collapse">
                 <thead className="bg-light-elevated dark:bg-dark-elevated border-b border-light-border">
                   <tr>
                     <th className="px-lg py-md text-label-md">Month / Year</th>
@@ -414,7 +412,7 @@ export function EmployeeProfilePage() {
                     </tr>
                   )}
                 </tbody>
-              </table>
+              </SerialNumberTable>
               <PaginationBar
                 page={salaryPage}
                 totalRecords={data.salaries.length}

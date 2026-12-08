@@ -1,6 +1,8 @@
+import { SerialNumberTable } from '../../../components/ui/SerialNumberTable';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiDownloadBinary, apiRequest } from '../../../lib/api-client';
+import { useReportYears } from '../../../lib/use-available-years';
 import { formatCurrencyINR, formatDate } from '../../../lib/formatters';
 import { saveBinaryFile } from '../../../lib/platform/files';
 import { AppShell } from '../../../components/layout/AppShell';
@@ -16,6 +18,7 @@ type ReportCategory = 'projects' | 'attendance' | 'salaries' | 'sales';
 export function ReportsPage() {
   const now = new Date();
   const [category, setCategory] = useState<ReportCategory>('projects');
+  const availableYears = useReportYears(category);
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [year, setYear] = useState(now.getFullYear());
   const [search, setSearch] = useState('');
@@ -128,7 +131,7 @@ export function ReportsPage() {
               ariaLabel="Report year"
               value={String(year)}
               onChange={(v) => setYear(Number(v))}
-              options={[2024, 2025, 2026, 2027].map((y) => ({
+              options={availableYears.map((y) => ({
                 value: String(y),
                 label: String(y),
               }))}
@@ -144,7 +147,7 @@ export function ReportsPage() {
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
             {category === 'projects' && (
-              <table className="w-full text-left border-collapse">
+              <SerialNumberTable className="w-full text-left border-collapse">
                 <thead className="bg-light-elevated dark:bg-dark-elevated border-b border-light-border">
                   <tr>
                     <th className="px-lg py-md text-label-md">Developer</th>
@@ -171,11 +174,11 @@ export function ReportsPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </SerialNumberTable>
             )}
 
             {category === 'attendance' && (
-              <table className="w-full text-left border-collapse">
+              <SerialNumberTable className="w-full text-left border-collapse">
                 <thead className="bg-light-elevated dark:bg-dark-elevated border-b border-light-border">
                   <tr>
                     <th className="px-lg py-md text-label-md">Employee</th>
@@ -202,11 +205,11 @@ export function ReportsPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </SerialNumberTable>
             )}
 
             {category === 'salaries' && (
-              <table className="w-full text-left border-collapse">
+              <SerialNumberTable className="w-full text-left border-collapse">
                 <thead className="bg-light-elevated dark:bg-dark-elevated border-b border-light-border">
                   <tr>
                     <th className="px-lg py-md text-label-md">Employee</th>
@@ -249,11 +252,11 @@ export function ReportsPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </SerialNumberTable>
             )}
 
             {category === 'sales' && (
-              <table className="w-full text-left border-collapse">
+              <SerialNumberTable className="w-full text-left border-collapse">
                 <thead className="bg-light-elevated dark:bg-dark-elevated border-b border-light-border">
                   <tr>
                     <th className="px-lg py-md text-label-md">Shop Name</th>
@@ -280,7 +283,7 @@ export function ReportsPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </SerialNumberTable>
             )}
           </div>
           {items.length === 0 && (

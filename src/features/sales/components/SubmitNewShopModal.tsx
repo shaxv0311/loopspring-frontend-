@@ -29,13 +29,14 @@ export function SubmitNewShopModal({
     contactNumber: '',
     address: '',
     initialRemark: '',
+    extraProjectAmount: '0',
   });
 
   const submitMutation = useMutation({
     mutationFn: () =>
       apiRequest('/sales/executive-shops', {
         method: 'POST',
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, extraProjectAmount: form.extraProjectAmount.trim() === '' ? 0 : Number(form.extraProjectAmount) }),
       }),
     onSuccess: () => {
       setForm({
@@ -45,6 +46,7 @@ export function SubmitNewShopModal({
         contactNumber: '',
         address: '',
         initialRemark: '',
+        extraProjectAmount: '0',
       });
       onSubmitted();
     },
@@ -61,6 +63,9 @@ export function SubmitNewShopModal({
       errs.contactNumber = 'Contact Number must be a valid 6–20 digit phone number';
     }
     if (form.address.trim().length < 2) errs.address = 'Shop Address must be at least 2 characters';
+    if (form.extraProjectAmount.trim() !== '' && (!Number.isFinite(Number(form.extraProjectAmount)) || Number(form.extraProjectAmount) < 0)) {
+      errs.extraProjectAmount = 'Project Estimated Amount must be zero or greater';
+    }
 
     if (Object.keys(errs).length > 0) {
       setFieldErrors(errs);
@@ -119,6 +124,16 @@ export function SubmitNewShopModal({
           error={fieldErrors.address}
           onChange={(e) => setForm({ ...form, address: e.target.value })}
           required
+        />
+        <InputField
+          label="Project Estimated Amount (INR)"
+          name="extraProjectAmount"
+          type="number"
+          min="0"
+          step="0.01"
+          value={form.extraProjectAmount}
+          error={fieldErrors.extraProjectAmount}
+          onChange={(e) => setForm({ ...form, extraProjectAmount: e.target.value })}
         />
         <TextareaField
           label="Initial Remark"
